@@ -267,7 +267,7 @@ func TestHTTPDefensivePaths(t *testing.T) {
 	}
 
 	body := &failingBody{}
-	transport, _ := NewHTTPTransport("http://example.test", WithHTTPClient(&http.Client{
+	transport := mustHTTPTransport(t, "http://example.test", WithHTTPClient(&http.Client{
 		Transport: roundTripperFunc(func(*http.Request) (*http.Response, error) {
 			return &http.Response{
 				StatusCode: http.StatusOK,

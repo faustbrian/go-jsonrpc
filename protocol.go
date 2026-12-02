@@ -83,9 +83,9 @@ func (id ID) valid() bool {
 		return trimmed[0] == '-' || (trimmed[0] >= '0' && trimmed[0] <= '9')
 	case IDNull:
 		return bytes.Equal(trimmed, []byte("null"))
-	default:
-		return false
+	case IDMissing:
 	}
+	return false
 }
 
 // MarshalJSON preserves the ID's original JSON spelling. A missing ID marshals

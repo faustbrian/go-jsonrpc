@@ -19,7 +19,7 @@ func TestHTTPHandlerRequestAndNotification(t *testing.T) {
 	})
 	handler := NewHTTPHandler(NewDispatcher(registry))
 
-	request := httptest.NewRequest(http.MethodPost, "/rpc", strings.NewReader(
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/rpc", strings.NewReader(
 		`{"jsonrpc":"2.0","method":"ping","id":1}`,
 	))
 	request.Header.Set("Content-Type", "application/json; charset=utf-8")
@@ -33,7 +33,7 @@ func TestHTTPHandlerRequestAndNotification(t *testing.T) {
 	}
 	assertJSONEqual(t, recorder.Body.Bytes(), []byte(`{"jsonrpc":"2.0","result":"pong","id":1}`))
 
-	notification := httptest.NewRequest(http.MethodPost, "/rpc", strings.NewReader(
+	notification := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/rpc", strings.NewReader(
 		`{"jsonrpc":"2.0","method":"ping"}`,
 	))
 	notification.Header.Set("Content-Type", "application/json")
@@ -63,7 +63,7 @@ func TestHTTPHandlerTransportErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			request := httptest.NewRequest(tt.method, "/rpc", strings.NewReader(tt.body))
+			request := httptest.NewRequestWithContext(t.Context(), tt.method, "/rpc", strings.NewReader(tt.body))
 			if tt.contentType != "" {
 				request.Header.Set("Content-Type", tt.contentType)
 			}
@@ -83,7 +83,7 @@ func TestHTTPHandlerReadError(t *testing.T) {
 	t.Parallel()
 
 	handler := NewHTTPHandler(NewDispatcher(nil))
-	request := httptest.NewRequest(http.MethodPost, "/rpc", nil)
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/rpc", nil)
 	request.Header.Set("Content-Type", "application/json")
 	request.Body = errorReader{}
 	recorder := httptest.NewRecorder()
@@ -97,7 +97,7 @@ func TestHTTPHandlerReadsChunkedBodyAndClosesIt(t *testing.T) {
 	t.Parallel()
 
 	body := &oneByteBody{data: []byte(`{"jsonrpc":"2.0","method":"missing","id":1}`)}
-	request := httptest.NewRequest(http.MethodPost, "/rpc", nil)
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/rpc", nil)
 	request.Header.Set("Content-Type", "application/json")
 	request.Body = body
 	recorder := httptest.NewRecorder()
