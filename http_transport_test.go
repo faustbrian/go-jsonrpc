@@ -78,7 +78,7 @@ func TestHTTPTransportNoContent(t *testing.T) {
 		writer.WriteHeader(http.StatusNoContent)
 	}))
 	defer server.Close()
-	transport, _ := NewHTTPTransport(server.URL)
+	transport := mustHTTPTransport(t, server.URL)
 	reply, err := transport.RoundTrip(context.Background(), []byte(`{}`))
 	if err != nil || reply != nil {
 		t.Errorf("RoundTrip() = (%q, %v), want nil, nil", reply, err)
@@ -122,7 +122,7 @@ func TestHTTPTransportDoesNotFollowRedirectsByDefault(t *testing.T) {
 	}))
 	defer source.Close()
 
-	transport, _ := NewHTTPTransport(source.URL, WithHTTPHeader("X-API-Key", "secret"))
+	transport := mustHTTPTransport(t, source.URL, WithHTTPHeader("X-API-Key", "secret"))
 	_, err := transport.RoundTrip(context.Background(), []byte(`{}`))
 	if !errors.Is(err, ErrHTTPStatus) {
 		t.Fatalf("RoundTrip(redirect) error = %v, want HTTP status error", err)
@@ -131,7 +131,7 @@ func TestHTTPTransportDoesNotFollowRedirectsByDefault(t *testing.T) {
 		t.Fatal("default transport followed a redirect and forwarded the request")
 	}
 
-	optedIn, _ := NewHTTPTransport(source.URL, WithHTTPClient(&http.Client{}))
+	optedIn := mustHTTPTransport(t, source.URL, WithHTTPClient(&http.Client{}))
 	if _, err := optedIn.RoundTrip(context.Background(), []byte(`{}`)); err != nil {
 		t.Fatalf("RoundTrip(explicit redirect client) error = %v", err)
 	}
@@ -176,7 +176,7 @@ func TestHTTPTransportValidation(t *testing.T) {
 			if tt.limit > 0 {
 				options = append(options, WithMaxResponseBytes(tt.limit))
 			}
-			transport, _ := NewHTTPTransport(server.URL, options...)
+			transport := mustHTTPTransport(t, server.URL, options...)
 			_, err := transport.RoundTrip(context.Background(), []byte(`{}`))
 			if !errors.Is(err, tt.want) {
 				t.Errorf("RoundTrip() error = %v, want %v", err, tt.want)
@@ -335,7 +335,7 @@ func TestHTTPTransportNetworkError(t *testing.T) {
 	t.Parallel()
 
 	underlying := errors.New("network down")
-	transport, _ := NewHTTPTransport("http://example.invalid", WithHTTPClient(&http.Client{
+	transport := mustHTTPTransport(t, "http://example.invalid", WithHTTPClient(&http.Client{
 		Transport: roundTripperFunc(func(*http.Request) (*http.Response, error) {
 			return nil, underlying
 		}),
@@ -353,7 +353,7 @@ func TestHTTPTransportRejectsNilContextWithoutNetworkIO(t *testing.T) {
 	t.Parallel()
 
 	called := false
-	transport, _ := NewHTTPTransport("http://example.test", WithHTTPClient(&http.Client{
+	transport := mustHTTPTransport(t, "http://example.test", WithHTTPClient(&http.Client{
 		Transport: roundTripperFunc(func(*http.Request) (*http.Response, error) {
 			called = true
 			return nil, errors.New("unexpected network call")
@@ -372,4 +372,13 @@ type roundTripperFunc func(*http.Request) (*http.Response, error)
 
 func (function roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, error) {
 	return function(request)
+}
+
+func mustHTTPTransport(t *testing.T, endpoint string, options ...HTTPTransportOption) *HTTPTransport {
+	t.Helper()
+	transport, err := NewHTTPTransport(endpoint, options...)
+	if err != nil {
+		t.Fatalf("NewHTTPTransport(%q) error = %v", endpoint, err)
+	}
+	return transport
 }
