@@ -13,7 +13,7 @@ func main() {
 		next, err := semver.NextStable(os.Args[3], os.Args[2])
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "calculate next release: %v\n", err)
-			os.Exit(1)
+			os.Exit(1) //glippy:ignore-line lifecycle/no-process-control -- process entrypoint: main reports failure and sets the exit status
 		}
 		fmt.Println(next)
 		return
@@ -21,10 +21,10 @@ func main() {
 	if len(os.Args) == 2 {
 		if err := semver.ValidateTag(os.Args[1]); err != nil {
 			fmt.Fprintf(os.Stderr, "invalid release tag %q: %v\n", os.Args[1], err)
-			os.Exit(1)
+			os.Exit(1) //glippy:ignore-line lifecycle/no-process-control -- process entrypoint: main reports failure and sets the exit status
 		}
 		return
 	}
 	fmt.Fprintln(os.Stderr, "usage: semvercheck vX.Y.Z | next <patch|minor|major> vX.Y.Z")
-	os.Exit(2)
+	os.Exit(2) //glippy:ignore-line lifecycle/no-process-control -- process entrypoint: main reports failure and sets the exit status
 }
