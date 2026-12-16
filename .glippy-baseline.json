@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "entries": [
+    {
+      "rule_id": "exit-after-defer",
+      "path": "examples/e2e/main.go",
+      "message_key": "exit-after-defer",
+      "source_fingerprint": "396a682128610b325b844e7357a5efe119c65002a9ded721a3da472824951da2",
+      "count": 2
+    },
+    {
+      "rule_id": "nil-flow",
+      "path": "http_transport_test.go",
+      "message_key": "nil-method-call",
+      "source_fingerprint": "a4fcccf9309fb83b9b9a678915c15850482ce62902d6e24247d3f69e82b1c915",
+      "count": 1
+    }
+  ]
+}
