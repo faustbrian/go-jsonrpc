@@ -1,19 +1,4 @@
 {
   "schema_version": 2,
-  "entries": [
-    {
-      "rule_id": "context/no-background",
-      "path": "runner.go",
-      "message_key": "nobackground",
-      "source_fingerprint": "a74809bf793f63766500229a52c8b01ed650f0febaa06398f5ee6df20cf64afc",
-      "count": 1
-    },
-    {
-      "rule_id": "lifecycle/no-process-control",
-      "path": "runner.go",
-      "message_key": "noprocesscontrol",
-      "source_fingerprint": "4c06d2005161b75f8a11aad4dae42c2b3b10f0022e63f8adcf6bc70d78f54d95",
-      "count": 2
-    }
-  ]
+  "entries": []
 }

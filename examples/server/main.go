@@ -14,7 +14,7 @@ import (
 func main() {
 	registry := jsonrpc.NewRegistry()
 	if err := registry.Register("greet", greet); err != nil {
-		log.Fatal(err)
+		log.Fatal(err) //glippy:ignore-line lifecycle/no-process-control -- example main: the process entrypoint fails fast
 	}
 
 	handler := jsonrpc.NewHTTPHandler(jsonrpc.NewDispatcher(registry))
@@ -27,7 +27,7 @@ func main() {
 		IdleTimeout:       60 * time.Second,
 	}
 	log.Println("JSON-RPC listening on http://localhost:8080/rpc")
-	log.Fatal(server.ListenAndServe())
+	log.Fatal(server.ListenAndServe()) //glippy:ignore-line lifecycle/no-process-control -- example main: the process entrypoint fails fast
 }
 
 func greet(_ context.Context, raw json.RawMessage) (any, error) {

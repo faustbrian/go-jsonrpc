@@ -41,10 +41,10 @@ type observation struct {
 func main() {
 	observations, err := observe()
 	if err != nil {
-		panic(err)
+		panic(err) //glippy:ignore-line lifecycle/no-process-control -- interoperability runner main: the process entrypoint fails fast
 	}
 	if err := write(os.Stdout, observations); err != nil {
-		panic(err)
+		panic(err) //glippy:ignore-line lifecycle/no-process-control -- interoperability runner main: the process entrypoint fails fast
 	}
 }
 
@@ -235,7 +235,7 @@ type httpResponse struct {
 }
 
 func exchange(target http.Handler, method, contentType, payload string) httpResponse {
-	request := httptest.NewRequestWithContext(context.Background(), method, "http://example.test/rpc", strings.NewReader(payload))
+	request := httptest.NewRequestWithContext(context.Background(), method, "http://example.test/rpc", strings.NewReader(payload)) //glippy:ignore-line context/no-background -- interoperability runner main package: one-shot exchanges started by the process entrypoint
 	request.Header.Set("Content-Type", contentType)
 	recorder := httptest.NewRecorder()
 	target.ServeHTTP(recorder, request)
