@@ -13,8 +13,8 @@ entry even when exported Go signatures are unchanged.
 
 ## Stable v1 line
 
-The active source remains `github.com/faustbrian/go-jsonrpc`. The maintained
-`api/baseline.txt` includes the additive security hardening; there is no
+The active source remains `github.com/faustbrian/go-jsonrpc`. The exported
+API includes the additive security hardening; there is no
 unpublished `/v2` migration line or replacement requirement.
 
 ## Stable releases

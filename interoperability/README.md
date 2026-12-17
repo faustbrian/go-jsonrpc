@@ -43,7 +43,4 @@ other platforms are not part of the published tested-platform claim. Update
 the peer version, module checksums, recorded matrix, decision evidence, and
 changelog in one reviewed change when the comparison target changes.
 
-Use the public [`jsonrpc` module](../README.md) in applications. Shared
-construction, ownership, lifecycle, and composition expectations are in the
-versioned [Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/README.md)
-and its [Protocols and descriptions family](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/design-language.md#package-families-and-selection).
+Use the public [`jsonrpc` module](../README.md) in applications.

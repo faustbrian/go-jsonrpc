@@ -32,14 +32,12 @@ concepts.
 
 ## Mandatory Automation
 
-Every repository provides one pinned-SHA CI caller. The shared workflow owns
-the benchmark, scheduled fuzzing, security, dependency, and release checks;
-the repository keeps only its package-specific configuration and evidence. CI
-uses the Go version declared by the repository manifest, and dependency review
-runs on pull requests.
+The repository's CI workflow runs `scripts/check.sh` (vet, race-enabled tests,
+glippy, govulncheck and gosec), a fuzz smoke, gitleaks, API compatibility,
+CodeQL and dependency review. CI uses the Go version in `.go-version`, and
+dependency review runs on pull requests.
 
-The local entry points are `make inventory`, `make check`, and `make ci`.
-They invoke the same released `golib` contract used by CI.
+The local entry point is `scripts/check.sh`, the same script CI runs.
 
 The package family shares the `GO-SAFETY-1` baseline. It forbids `unsafe`,
 cgo, and `go:linkname` in production code and standardizes ownership,

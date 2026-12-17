@@ -56,12 +56,10 @@ be described as an equivalent type-system guarantee.
 
 ### Static And Source Analysis
 
-- `make check` MUST reject forbidden low-level features and run bounded local
-  vet, lint, deterministic tests (including fuzz seeds and saved corpus), and
-  selected concurrency assertions. Changed-source CI MUST also run affected
-  active fuzz smoke; local exploration selects a target explicitly.
-  `make check-full` MUST retain the full shared race and fuzz gates for their
-  selected risk or release boundary.
+- `scripts/check.sh` MUST run vet, lint, race-enabled deterministic tests
+  (including fuzz seeds and saved corpus), govulncheck and gosec. CI MUST also
+  run a fuzz smoke for each fuzz target; local exploration selects a target
+  explicitly.
 - `go vet`, Staticcheck, security linting, error checks, context checks, and
   HTTP-body ownership checks MUST remain enabled through the repository lint
   configuration.

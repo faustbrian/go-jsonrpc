@@ -1,6 +1,6 @@
 # Documentation
 
-[Repository entry](../README.md) · [Versioned ecosystem](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/README.md)
+[Repository entry](../README.md)
 
 Use this index to choose the shortest path from evaluation to production.
 
@@ -33,7 +33,6 @@ Use this index to choose the shortest path from evaluation to production.
 
 ## Maintainers
 
-- [Source documentation audit](source-documentation-audit.md)
 - [Repository standards](repository-standards.md)
 - [Contributing](../CONTRIBUTING.md)
 - [Support](../SUPPORT.md)
@@ -59,7 +58,6 @@ Use this index to choose the shortest path from evaluation to production.
 - [Versioning and release guide](releasing.md) — `docs/releasing.md`
 - [Repository Standards](repository-standards.md) — `docs/repository-standards.md`
 - [Security](security.md) — `docs/security.md`
-- [Source documentation audit](source-documentation-audit.md) — `docs/source-documentation-audit.md`
 - [JSON-RPC specification decisions](specification-decisions.md) — `docs/specification-decisions.md`
 - [Threat Model](threat-model.md) — `docs/threat-model.md`
 - [Troubleshooting](troubleshooting.md) — `docs/troubleshooting.md`

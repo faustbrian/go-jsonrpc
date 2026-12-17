@@ -104,17 +104,12 @@ Release history is maintained in [CHANGELOG.md](CHANGELOG.md).
 Runnable programs live under [examples](examples).
 For support, use [SUPPORT.md](SUPPORT.md); report vulnerabilities privately
 through [SECURITY.md](SECURITY.md).
-Shared construction, ownership, lifecycle, and composition expectations are in
-the versioned [Golib ecosystem index](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/README.md)
-and its [Protocols and descriptions family](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/design-language.md#package-families-and-selection).
 
 ## Development
 
 Use ordinary Go tests and a focused two-second fuzz smoke as described in
-[CONTRIBUTING.md](CONTRIBUTING.md#verification). `make check` and `make ci`
-use bounded local assurance with the public verifier and selected concurrency
-assertions. `make check-full` retains explicit full assurance, including the
-owned interoperability harness, full fuzz campaigns and benchmarks.
+[CONTRIBUTING.md](CONTRIBUTING.md#verification). `scripts/check.sh` runs the
+same checks as CI, including the owned interoperability harness.
 
 ## Contributing
 
@@ -145,8 +140,3 @@ third-party policy are recorded in [NOTICE](NOTICE) and
 ## Documentation navigation
 
 [Complete documentation map](docs/README.md#complete-documentation-map) · [Current source package map](docs/package-map.md)
-
-Use the [versioned ecosystem entry](https://github.com/faustbrian/go-library-tools/blob/v1.5.3/docs/ecosystem/README.md) for package
-selection. The [frozen compatibility cohort](https://github.com/faustbrian/go-library-tools/blob/v1.8.4/docs/ecosystem/compatibility-sets.md)
-is separate from current package releases and unpublished source changes.
-Adopting them does not silently update that cohort.
