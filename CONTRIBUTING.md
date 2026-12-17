@@ -4,7 +4,7 @@
 
 1. Read [`AGENTS.md`](AGENTS.md) and the affected package's documentation.
 2. Run ordinary Go tests for the affected package before editing.
-3. Identify owned dependencies and reverse dependants in `modules.json`.
+3. Identify owned dependencies and reverse dependants of the affected package.
 4. Preserve unrelated work and generated/corpus provenance.
 
 ## Changes
@@ -26,7 +26,7 @@ complete the Specification Decisions section of the pull request template. An
 unresolved interpretation or stale source pin is release-blocking; peer
 behavior cannot silently select policy.
 
-Selected mutation gates must finish with zero surviving viable mutants.
+Mutation testing is optional and developer-local, not a PR prerequisite.
 
 Do not fork shared verification workflows, add permanent replacements, machine-specific
 paths, bypass flags, broad mutation exclusions, or aggregate quality metrics
@@ -44,22 +44,29 @@ GOWORK=off go test . -run '^$' -fuzz '^FuzzClientCorrelation$' -fuzztime=2s
 ```
 
 Select the native fuzz target affected by your change; ordinary tests already
-exercise deterministic fuzz seeds. For shared checks, install the public
-`golib` v2.4.0 release declared in `.golib.yaml` and verify its checksums:
+exercise deterministic fuzz seeds. Neither module declares services or test
+tags.
+
+`scripts/check.sh` runs the same checks as CI: `go vet`, `go test -race`, the
+glippy lint configured in `.glippy.toml`, govulncheck and gosec. Tool versions
+are pinned in `tools/go.mod`, so the Go toolchain is the only prerequisite.
+Run one step with `scripts/check.sh test` (or `vet`, `lint`, `vuln`, `gosec`).
+`API_BASE=<commit> scripts/check.sh api` fails on incompatible API changes
+since that commit; CI runs it against the pull request's base.
+The `interoperability` harness runs outside the API check. CI also runs a
+two-second fuzz smoke for each fuzz target.
+
+glippy accepts the existing findings recorded in each module's `.glippy-baseline.json`; new
+findings fail. Fix a finding, or suppress it inline with
+`//glippy:ignore <rule> <reason>`. Regenerate the baseline after fixing
+findings with:
 
 ```bash
-make check
-make ci
+GOWORK=off go tool -modfile=tools/go.mod glippy lint --config=.glippy.toml --generate-baseline=.glippy-baseline.json ./...
 ```
 
-Both Make routes use bounded local checks, including one race run of the named
-registry-visibility and concurrent ID-uniqueness assertions. Neither module
-declares services or test tags. Optional mutation analysis can select the root
-package:
-
-```bash
-golib mutation --module . --package .
-```
+Secret scanning runs gitleaks with `.gitleaks.toml`. Reviewed false positives
+go in `.gitleaksignore` as exact finding fingerprints.
 
 For protocol or adapter changes, run the owned peer comparison explicitly:
 
@@ -69,52 +76,14 @@ make interoperability
 
 This selects the current root checkout through `go.work` and the pinned jrpc2
 peer in the internal, non-releasable harness; it needs no sibling checkout.
-Use `make check-full` for explicit full assurance with the unchanged native
-fuzz budgets, API baseline, specification examples, peer comparison, docs and
-benchmarks. Select directly affected public consumers for contract changes.
-Full risk campaigns remain available for explicitly selected scheduled or
-release qualification, including [release rehearsal](docs/releasing.md).
-The ordinary scheduled CI route remains bounded and separately monitors
-authoritative specification sources online. Report unavailable or failing checks
-without claiming release readiness. CI/configuration-only changes do not
-require a library release.
-
-## Selected Monthly Assurance
-
-The owner-level [selected-assurance caller](.github/workflows/assurance.yml) is
-configured for main only, on day 18 of each month at 05:41 UTC. It selects one
-of the 7 current declared root-module fuzz targets using the shared UTC-week
-rotation, with 30 seconds of active exploration. The selected risks are:
-request/response/error parsing, dispatcher output, ID identity and client
-single/batch response correlation.
-Dispatcher seeds include checked-in specification fixtures; client targets use
-in-process TransportFunc replies, not live HTTP peers. The nested peer harness
-retains its candidate-workspace and published-dependency qualification routes.
-
-Base-free ordinary checks execute deterministic seeds, not active exploration;
-committed-range CI selects affected active smoke. Manual assurance requires an
-exact anchored selector from the root fuzz operation in `.golib.yaml`, for
-example `^FuzzClientCorrelation$`.
-Empty, unknown and malformed selections refuse. The shared job bounds setup
-and execution to ten minutes, active workers and CPU to two, owned memory to
-2 GiB, native output to 1 MiB and private-cache lifetime. Failure, cancellation,
-exhausted budgets and cleanup refusal remain attributable failures. This lane
-does not run mutation or replace Required, original full fuzz budgets,
-explicit `make check-full`, or relevant release qualification.
+`scripts/check.sh test` runs the same harness. Select directly affected public
+consumers for contract changes. Report unavailable or failing checks without
+claiming release readiness. CI/configuration-only changes do not require a
+library release.
 
 ## Adding A Module
 
 Follow [repository structure policy](AGENTS.md#repository-structure). New modules
-require an explicit purpose, ownership boundary, dependency review, package
-catalog entry, full quality gates, documentation, changelog, license, security
-policy, compatibility plan, and release dry-run.
-
-## Source Documentation
-
-Install the public `golib` v2.4.0 verifier declared in `.golib.yaml` and
-validate its declared checksum before repository checks. Run
-`make source-docs-check` for the tracked-source documentation contract.
-`make check`, `make check-full` and `make ci` require the same strict check.
-Required CI also checks all tracked source, including inactive build variants.
-Manual-review findings stay visible; structural success does not certify prose
-truth, specification conformance or generator reproducibility.
+require an explicit purpose, ownership boundary, dependency review, full
+quality gates, documentation, changelog, license, security policy and
+compatibility plan.

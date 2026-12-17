@@ -19,9 +19,8 @@ GOWORK=off go test -race ./...
 ```
 
 Select these explicit benchmark and full race routes for the affected
-performance or concurrency risk. `make check-full` retains the configured
-100 ms benchmark campaign; ordinary local and PR checks do not run that full
-campaign.
+performance or concurrency risk; ordinary local and PR checks do not run
+benchmarks.
 
 Performance changes must preserve protocol semantics and error behavior.
 Allocation reductions are not accepted when they weaken validation, duplicate
