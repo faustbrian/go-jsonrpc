@@ -12,9 +12,9 @@ All notable changes to this project are documented here. The format is based on
   tools pinned in `tools/go.mod`: `go vet`, race-enabled tests, glippy,
   govulncheck, gosec, gitleaks and apidiff. The repository no longer
   depends on go-library-tools; `.golib.yaml`, `modules.json`,
-  `packages.json`, the Makefiles, the cspell setup, the API text
-  baselines, the selected-assurance workflow, the golib Makefile targets
-  and the `.verification` evidence are removed.
+  `packages.json`, the cspell setup, the API text baselines, the
+  selected-assurance workflow, the golib Makefile targets and the
+  `.verification` evidence are removed.
 - List `IDMissing` explicitly in the ID syntax check for the Golib lint
   floor. ID validation is unchanged.
 
