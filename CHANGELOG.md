@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format is based on
 
 ## Unreleased
 
+### Added
+
+- Inspect a bounded JSON-RPC message before executing any member with
+  `Dispatcher.ParseEnvelope`. Pass the admitted snapshot to the same
+  dispatcher with `DispatchEnvelope` to avoid decoding the body again.
+
 ### Changed
 
 - Run CI with this repository's own `scripts/check.sh` and standard

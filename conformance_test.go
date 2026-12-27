@@ -61,7 +61,20 @@ func TestSpecificationExamples(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.Name, func(t *testing.T) {
-			response, ok := dispatcher.Dispatch(context.Background(), []byte(test.Input))
+			input := []byte(test.Input)
+			response, ok := dispatcher.Dispatch(t.Context(), input)
+			envelope, fault := dispatcher.ParseEnvelope(input)
+			if fault == nil {
+				inspected, reply := dispatcher.DispatchEnvelope(t.Context(), envelope)
+				if reply != ok {
+					t.Fatalf("inspected reply = %t, direct reply = %t", reply, ok)
+				}
+				if reply {
+					assertJSONEqual(t, inspected, []byte(test.Output))
+				}
+			} else {
+				assertJSONEqual(t, dispatcher.marshalResponse(errorResponse(NullID(), fault)), []byte(test.Output))
+			}
 			if test.Output == "" {
 				if ok || len(response) != 0 {
 					t.Fatalf("notification response = %q, %v", response, ok)

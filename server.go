@@ -11,7 +11,6 @@ import (
 	"runtime/debug"
 	"strings"
 	"sync"
-	"unicode/utf8"
 )
 
 // Registration errors identify reserved method names, duplicate methods, and
@@ -269,33 +268,11 @@ func NewDispatcher(registry *Registry, options ...DispatcherOption) *Dispatcher 
 //   - https://www.jsonrpc.org/specification#notification
 //   - https://www.jsonrpc.org/specification#batch
 func (d *Dispatcher) Dispatch(ctx context.Context, payload []byte) ([]byte, bool) {
-	if int64(len(payload)) > d.maxDispatchBytes {
-		return d.failure(ctx, RequestLimitExceeded())
+	envelope, fault := d.ParseEnvelope(payload)
+	if fault != nil {
+		return d.failure(ctx, fault)
 	}
-	trimmed := bytes.TrimSpace(payload)
-	if len(trimmed) == 0 || !utf8.Valid(trimmed) {
-		return d.failure(ctx, ParseError())
-	}
-	if exceedsNestingDepth(trimmed, d.maxNestingDepth) {
-		return d.failure(ctx, RequestLimitExceeded())
-	}
-	if !json.Valid(trimmed) {
-		return d.failure(ctx, ParseError())
-	}
-	if trimmed[0] == '[' {
-		if batchExceedsLimit(trimmed, d.maxBatchItems) {
-			return d.failure(ctx, RequestLimitExceeded())
-		}
-		return d.dispatchBatch(ctx, trimmed)
-	}
-	if trimmed[0] != '{' {
-		return d.failure(ctx, InvalidRequest())
-	}
-	response, ok := d.dispatchSingleValidated(ctx, trimmed)
-	if !ok {
-		return nil, false
-	}
-	return d.marshalResponse(response), true
+	return d.dispatch(ctx, envelope)
 }
 
 // DispatchSingle processes one non-batch JSON-RPC message and returns its
@@ -308,31 +285,15 @@ func (d *Dispatcher) DispatchSingle(
 	ctx context.Context,
 	payload []byte,
 ) (Response, bool) {
-	if int64(len(payload)) > d.maxDispatchBytes {
-		return d.failureResponse(ctx, RequestLimitExceeded())
-	}
-	trimmed := bytes.TrimSpace(payload)
-	if len(trimmed) == 0 || !utf8.Valid(trimmed) {
-		return d.failureResponse(ctx, ParseError())
-	}
-	if exceedsNestingDepth(trimmed, d.maxNestingDepth) {
-		return d.failureResponse(ctx, RequestLimitExceeded())
-	}
-	if !json.Valid(trimmed) {
-		return d.failureResponse(ctx, ParseError())
+	trimmed, fault := d.validatePayload(payload)
+	if fault != nil {
+		return d.failureResponse(ctx, fault)
 	}
 	if trimmed[0] != '{' {
 		return d.failureResponse(ctx, InvalidRequest())
 	}
 
-	return d.dispatchSingleValidated(ctx, trimmed)
-}
-
-func (d *Dispatcher) dispatchSingleValidated(
-	ctx context.Context,
-	payload []byte,
-) (Response, bool) {
-	return d.dispatchItem(ctx, payload)
+	return d.dispatchItem(ctx, trimmed)
 }
 
 func exceedsNestingDepth(payload []byte, limit int) bool {
@@ -384,18 +345,13 @@ func batchExceedsLimit(payload []byte, limit int) bool {
 	return false
 }
 
-func (d *Dispatcher) dispatchBatch(ctx context.Context, payload []byte) ([]byte, bool) {
-	var items []json.RawMessage
-	_ = json.Unmarshal(payload, &items)
-	if len(items) == 0 {
-		return d.failure(ctx, InvalidRequest())
-	}
+func (d *Dispatcher) dispatchBatch(ctx context.Context, items []envelopeItem) ([]byte, bool) {
 	var encoded bytes.Buffer
 	encoded.WriteByte('[')
 	replies := 0
 	overflow := false
 	for _, item := range items {
-		response, ok := d.dispatchItem(ctx, item)
+		response, ok := d.dispatchParsed(ctx, item)
 		if ok {
 			replies++
 			member := d.marshalResponse(response)
@@ -423,33 +379,22 @@ func (d *Dispatcher) dispatchBatch(ctx context.Context, payload []byte) ([]byte,
 	return encoded.Bytes(), true
 }
 
-func (d *Dispatcher) dispatchItem(ctx context.Context, payload []byte) (response Response, reply bool) {
-	if len(payload) == 0 || payload[0] != '{' {
-		response = errorResponse(NullID(), InvalidRequest())
-		ctx = d.begin(ctx, nil)
-		d.finish(ctx, nil, &response)
-		return response, true
+func (d *Dispatcher) dispatchItem(ctx context.Context, payload []byte) (Response, bool) {
+	return d.dispatchParsed(ctx, parseItem(payload))
+}
+
+func (d *Dispatcher) dispatchParsed(ctx context.Context, item envelopeItem) (Response, bool) {
+	if item.fault != nil {
+		return d.failureResponse(ctx, item.fault)
 	}
-	var request Request
-	if err := json.Unmarshal(payload, &request); err != nil {
-		response = errorResponse(NullID(), InvalidRequest().WithCause(err))
-		ctx = d.begin(ctx, nil)
-		d.finish(ctx, nil, &response)
-		return response, true
-	}
-	if rpcErr := request.Validate(); rpcErr != nil {
-		response = errorResponse(NullID(), rpcErr)
-		ctx = d.begin(ctx, nil)
-		d.finish(ctx, nil, &response)
-		return response, true
-	}
+	request := item.request
 	ctx = d.begin(ctx, &request)
 	if request.IsNotification() {
 		outcome := d.execute(ctx, request)
 		d.finish(ctx, &request, &outcome)
 		return Response{}, false
 	}
-	response = d.execute(ctx, request)
+	response := d.execute(ctx, request)
 	d.finish(ctx, &request, &response)
 	return response, true
 }
@@ -524,9 +469,7 @@ func (d *Dispatcher) begin(ctx context.Context, request *Request) (observed cont
 	if request == nil {
 		return d.hooks.OnRequest(ctx, nil)
 	}
-	requestCopy := *request
-	requestCopy.Params = append(json.RawMessage(nil), request.Params...)
-	requestCopy.ID.raw = append(json.RawMessage(nil), request.ID.raw...)
+	requestCopy := request.clone()
 	return d.hooks.OnRequest(ctx, &requestCopy)
 }
 
