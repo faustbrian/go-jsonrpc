@@ -112,6 +112,20 @@ exported as `CodeRequestLimitExceeded`, `CodeParseError`, `CodeInvalidRequest`,
 
 - `NewHTTPHandler` adapts a dispatcher to `http.Handler`.
   `WithMaxRequestBytes` changes its four-megabyte default request limit.
+- Use `WithHTTPContentType` for a stricter media predicate and
+  `WithHTTPBodyCloseCheck` to require a successful close before dispatch.
+- `WithHTTPInspector` inspects the parsed `Envelope` once with the request
+  context. Return nil to admit the whole message. Return an
+  `http.HandlerFunc` to write the refusal instead. Check notifications
+  too. An invalid batch member is a nil slot, not a method to authorize.
+- `WithHTTPEnvelopeErrorWriter` handles a failure to parse or validate the
+  whole message instead of invoking protocol hooks and sending a JSON-RPC
+  error. It never replaces an individual batch error. Do not copy internal
+  causes into HTTP errors. `WithHTTPNotificationWriter` controls the HTTP
+  acknowledgement when dispatch has no reply; write no JSON-RPC response.
+  These callbacks share the request deadline, run synchronously and must
+  tolerate concurrent requests. The body is already consumed. The caller
+  bounds custom output and owns its disclosure policy.
 - `IsJSONContentType` recognizes `application/json`,
   `application/json-rpc`, and any valid media type ending in `+json`, including
   parameters. The suffix predicate does not restrict the top-level media type.

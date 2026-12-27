@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Inspect whole HTTP envelopes with `WithHTTPInspector` before any call
+  runs. Applications can narrow content types, require successful body
+  close, and write their own refusal, parse failure or notification status.
+  Existing handlers retain their HTTP defaults.
+
 - Inspect a bounded JSON-RPC message before executing any member with
   `Dispatcher.ParseEnvelope`. Pass the admitted snapshot to the same
   dispatcher with `DispatchEnvelope` to avoid decoding the body again.
