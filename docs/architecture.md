@@ -81,6 +81,14 @@ same dispatcher's `DispatchEnvelope`. Invalid members have no callable
 method. The application still decides whether to refuse the entire batch
 or leave those members to the protocol's normal error handling.
 
+For HTTP, install `WithHTTPInspector` on the handler instead of reading
+and replaying the body in outer middleware. The handler parses once,
+asks the inspector for a refusal and dispatches the same message only
+if admitted. A refusal skips all dispatcher hooks, including those for
+invalid members. Keep authentication outside this adapter and method
+authorization in the inspector. Inspection is not a transaction: it
+cannot roll back a method that fails after admission.
+
 The dispatcher owns decoding so admission and execution cannot disagree
 about duplicate names, missing IDs or batch bounds. The parsed envelope
 owns a snapshot of the requests. Inspection and each subsequent execution
