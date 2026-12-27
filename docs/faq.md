@@ -16,10 +16,10 @@ visibility, or send a normal request when the caller needs acknowledgement.
 
 ## Are batch handlers concurrent?
 
-No. The dispatcher executes members sequentially in input order. JSON-RPC does
-not require a processing order, and callers must correlate batch responses by
-ID rather than position. A future optional concurrent helper must preserve all
-protocol semantics and be explicit about application concurrency.
+Only when enabled. Use `WithBatchConcurrency(8)` to run at most eight
+members of one batch at a time. Keep the sequential default if methods
+depend on one another. Notifications share the same slots as calls.
+Effects may finish out of order. Always correlate replies by ID.
 
 ## Can I use string IDs?
 

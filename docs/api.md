@@ -63,6 +63,13 @@ exported as `CodeRequestLimitExceeded`, `CodeParseError`, `CodeInvalidRequest`,
   `WithMaxDispatchResponseBytes`, `WithMaxBatchItems`, and
   `WithMaxNestingDepth` can raise or lower these bounds. Response limits below
   the minimal bounded protocol-error array are clamped to that encoded size.
+- `WithBatchConcurrency(n)` allows up to n members to run at once in
+  each batch. The default is one. Non-positive values leave it unchanged.
+  A worker owns one member through its hooks and serialization. Each batch
+  joins its own workers and emits replies in input order without notifications.
+  Side effects can occur in any order. Clients still correlate replies by ID.
+  This is not a global admission limit. Budget for concurrent batches and
+  nested dispatches in the application.
 - `Dispatcher.ParseEnvelope` checks the same payload and member limits as
   `Dispatch` without executing hooks or methods. `Envelope.IsBatch` records
   array shape. `Envelope.Requests` returns detached copies in input order,
@@ -170,11 +177,13 @@ by the HTTP server or direct caller. `HTTPTransport` closes every received
 response body. Request payloads and transport reply buffers are used only for
 the owning synchronous call.
 
-Handlers, middleware-produced handlers, error mappers, and hooks execute
-synchronously in the goroutine calling `Dispatch` or `DispatchSingle`; the
-package creates no goroutine or callback timeout. Concurrent dispatch can
-therefore invoke them concurrently. They must honor the supplied context,
-avoid unbounded blocking, and provide their own synchronization. Middleware
+Handlers, middleware constructors and handlers, error mappers, and hooks
+run synchronously in the caller by default. With batch concurrency enabled,
+they may also run on different workers within a single batch. Concurrent
+dispatches can always overlap. Callbacks own synchronization, must honor
+the caller context and must not wait for another member to run. The
+dispatcher sets no callback timeout. Cancellation does not drop queued
+operations or let dispatch return before all callbacks finish. Middleware
 constructors are applied for each method execution. Hook panics are contained.
 `OnRequest` may return a derived context; nil falls back to the original
 context. `OnRequest` gets copied request buffers and `OnResponse` gets copied
