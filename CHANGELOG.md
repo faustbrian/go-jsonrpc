@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format is based on
 
 ### Added
 
+- Set `WithBatchConcurrency` to run independent calls and notifications
+  in parallel within a batch. Replies remain in input order. Existing
+  dispatchers continue to run one member at a time.
+
 - Inspect whole HTTP envelopes with `WithHTTPInspector` before any call
   runs. Applications can narrow content types, require successful body
   close, and write their own refusal, parse failure or notification status.

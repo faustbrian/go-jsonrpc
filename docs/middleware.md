@@ -31,12 +31,12 @@ stack to the internal error, visible to `OnResponse` but never serialized.
 
 ## Callback contract
 
-Handlers, middleware-produced handlers, the error mapper, and hooks run
-synchronously in the goroutine calling `Dispatch` or `DispatchSingle`. The
-dispatcher starts no goroutines and adds no callback timeout: a callback that
-blocks or ignores the context blocks that dispatch. Concurrent calls may
-invoke every callback concurrently, so callback state and every retained
-collaborator must provide its own synchronization.
+Handlers, middleware constructors and handlers, the error mapper and
+hooks run synchronously on the caller by default. With
+`WithBatchConcurrency`, workers can invoke them concurrently for members
+of one batch. Separate dispatches can always overlap. Synchronize shared
+callback state. A blocked callback stalls its dispatch even if the request
+is canceled. The dispatcher waits for all workers and sets no timeout.
 
 Middleware constructors are invoked for each method execution, in reverse
 wrapping order, without a registry lock held. Re-entry is therefore governed by

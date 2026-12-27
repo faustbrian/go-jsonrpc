@@ -68,10 +68,11 @@ those exceptions are documented with their risk.
 
 ## Out of contract
 
-Map key order, allocation counts, exact internal error causes, benchmark timing,
-and sequential batch execution are implementation details unless explicitly
-promoted to guarantees. Batch response order must never be relied upon because
-the JSON-RPC specification allows any order.
+Map key order, allocation counts, exact internal error causes and benchmark
+timing are implementation details. The default dispatcher executes batches
+sequentially. `WithBatchConcurrency` allows overlapping method execution
+while preserving input order among replies. Other JSON-RPC implementations
+may reply in any order, so clients must always use IDs for correlation.
 
 Choose the next guide in the [documentation index](README.md)
 or return to the [repository entry](../README.md) for installation and ownership.

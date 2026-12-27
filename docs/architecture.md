@@ -54,10 +54,19 @@ specification-reserved `rpc.` prefix. A dispatcher looks up a method only after
 the request envelope validates. It echoes an ID only for a valid request;
 invalid requests use `null`.
 
-Batches execute sequentially in input order. This keeps handler ordering
-deterministic and avoids silently imposing concurrency requirements on
-application code. The protocol permits batch responses in any order, so this
-is an implementation choice rather than a wire guarantee.
+By default the caller runs batch members one at a time in input order.
+`WithBatchConcurrency` opts into a worker pool local to a single batch.
+The dispatcher caps the worker count at the number of admitted members
+and joins every worker before returning. No callback runs under the
+response budget lock. Completion order cannot change reply positions.
+JSON-RPC clients still correlate responses by ID, not array index.
+
+The concurrent path reserves space for the opening bracket and charges
+each reply for its bytes plus one delimiter. The final delimiter pays
+for the closing bracket. Notifications cost nothing. Only replies that
+fit the aggregate budget are retained. Individual workers can each hold
+an additional response during encoding; choose the concurrency limit
+with that memory cost and the number of concurrent requests in mind.
 
 The transport-neutral dispatcher enforces four-MiB payload and encoded-response
 limits plus a 1,024-member batch default. It validates the request byte limit
