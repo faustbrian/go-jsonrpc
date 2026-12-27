@@ -71,6 +71,22 @@ not dispatched. This is an implementation-defined server policy, not a
 JSON-RPC standard error. Raising an HTTP request limit may also require raising
 the dispatcher limit explicitly.
 
+## Inspecting a batch before execution
+
+Middleware runs per call. By the time it sees the last method, an earlier
+method may already have written data. Call `ParseEnvelope` instead when
+admission depends on the complete batch. Check every member, then either
+refuse the operation in the adapter or pass the unchanged envelope to the
+same dispatcher's `DispatchEnvelope`. Invalid members have no callable
+method. The application still decides whether to refuse the entire batch
+or leave those members to the protocol's normal error handling.
+
+The dispatcher owns decoding so admission and execution cannot disagree
+about duplicate names, missing IDs or batch bounds. The parsed envelope
+owns a snapshot of the requests. Inspection and each subsequent execution
+receive independent buffers. Retain the envelope only as long as needed:
+it keeps request data and the dispatcher alive.
+
 ## Execution
 
 Handlers receive `context.Context` and `json.RawMessage`. `DecodeParams[T]` is

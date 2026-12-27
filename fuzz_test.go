@@ -1,6 +1,7 @@
 package jsonrpc
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"os"
@@ -48,6 +49,15 @@ func FuzzDispatcher(f *testing.F) {
 	f.Fuzz(func(t *testing.T, payload []byte) {
 		for _, candidate := range []*Dispatcher{dispatcher, depthLimited} {
 			response, ok := candidate.Dispatch(context.Background(), payload)
+			env, fault := candidate.ParseEnvelope(payload)
+			if fault == nil {
+				inspected, reply := candidate.DispatchEnvelope(t.Context(), env)
+				if reply != ok || !bytes.Equal(response, inspected) {
+					t.Fatalf("inspected reply = %q/%t, want %q/%t", inspected, reply, response, ok)
+				}
+			} else if !ok || !bytes.Equal(response, candidate.marshalResponse(errorResponse(NullID(), fault))) {
+				t.Fatalf("envelope rejection did not match Dispatch: %v / %s", fault, response)
+			}
 			if ok && !json.Valid(response) {
 				t.Fatalf("Dispatch() returned invalid JSON: %q", response)
 			}

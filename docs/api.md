@@ -63,6 +63,17 @@ exported as `CodeRequestLimitExceeded`, `CodeParseError`, `CodeInvalidRequest`,
   `WithMaxDispatchResponseBytes`, `WithMaxBatchItems`, and
   `WithMaxNestingDepth` can raise or lower these bounds. Response limits below
   the minimal bounded protocol-error array are clamped to that encoded size.
+- `Dispatcher.ParseEnvelope` checks the same payload and member limits as
+  `Dispatch` without executing hooks or methods. `Envelope.IsBatch` records
+  array shape. `Envelope.Requests` returns detached copies in input order,
+  including notifications and a nil slot for each invalid batch member.
+  Reject a disallowed batch before handing it to `DispatchEnvelope`.
+  This is caller policy, not a transaction: after admission a later
+  handler failure does not undo earlier effects.
+- `Dispatcher.DispatchEnvelope` accepts only envelopes prepared by that
+  dispatcher. A zero or foreign value returns Invalid Request. It preserves
+  reply limits and notification suppression without rereading the input.
+  Only parsing is cached: the registry is consulted on each execution.
 - `Middleware` wraps a `Handler`. `WithMiddleware` installs middleware in the
   listed order, with the first item outermost.
 - `ErrorMapper` converts ordinary application errors to safe RPC errors.
