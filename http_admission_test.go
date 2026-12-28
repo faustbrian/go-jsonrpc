@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 )
 
@@ -187,5 +188,50 @@ func TestHTTPHandlerPolicyCopy(t *testing.T) {
 		if w.Code != status {
 			t.Fatalf("status %d, want %d", w.Code, status)
 		}
+	}
+}
+
+func TestHTTPInspectorRetainsSnapshot(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct{ name, wire string }{
+		{"single", `{"jsonrpc":"2.0","method":"save","params":[42],"id":1}`},
+		{"batch", `[{"jsonrpc":"2.0","method":"save","params":[42],"id":1},{"jsonrpc":"2.0","method":"save","params":[42]}]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			var admitted Envelope
+			var calls atomic.Int32
+			registry := NewRegistry()
+			if err := registry.Register("save", func(_ context.Context, params json.RawMessage) (any, error) {
+				calls.Add(1)
+				// Compare storage during the call without writing to borrowed params.
+				for _, item := range admitted.items {
+					if len(params) > 0 && len(item.request.Params) > 0 && &params[0] == &item.request.Params[0] {
+						t.Error("execution shares the inspector's parameter buffer")
+					}
+				}
+				return true, nil
+			}); err != nil {
+				t.Fatal(err)
+			}
+			d := NewDispatcher(registry, WithBatchConcurrency(2))
+			h := NewHTTPHandler(d, WithHTTPInspector(func(_ context.Context, e Envelope) http.HandlerFunc {
+				admitted = e
+				return nil
+			}))
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/", strings.NewReader(tc.wire))
+			req.Header.Set("Content-Type", "application/json")
+			w := httptest.NewRecorder()
+			h.ServeHTTP(w, req)
+			items := admitted.Requests()
+			if w.Code != http.StatusOK || len(items) == 0 || int(calls.Load()) != len(items) {
+				t.Fatalf("status=%d, calls=%d, members=%d", w.Code, calls.Load(), len(items))
+			}
+			for i, item := range items {
+				if item == nil || string(item.Params) != "[42]" {
+					t.Fatalf("dispatch changed retained member %d: %v", i, item)
+				}
+			}
+		})
 	}
 }

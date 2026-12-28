@@ -187,6 +187,7 @@ func (h *HTTPHandler) ServeHTTP(writer http.ResponseWriter, request *http.Reques
 			refuse(writer, request)
 			return
 		}
+		envelope = envelope.clone()
 	}
 	response, hasReply := h.dispatcher.dispatch(ctx, envelope)
 	if !hasReply {
