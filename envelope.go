@@ -118,14 +118,17 @@ func (d *Dispatcher) DispatchEnvelope(ctx context.Context, envelope Envelope) ([
 	if envelope.owner != d {
 		return d.failure(ctx, InvalidRequest())
 	}
-	// Dispatch callbacks can retain or mutate their own parameter buffers.
-	// Keep the admitted message independent of each execution.
-	items := make([]envelopeItem, len(envelope.items))
-	for i, item := range envelope.items {
+	return d.dispatch(ctx, envelope.clone())
+}
+
+// Keep execution buffers independent of snapshots retained by inspectors.
+func (e Envelope) clone() Envelope {
+	items := make([]envelopeItem, len(e.items))
+	for i, item := range e.items {
 		items[i] = envelopeItem{request: item.request.clone(), fault: item.fault}
 	}
-	envelope.items = items
-	return d.dispatch(ctx, envelope)
+	e.items = items
+	return e
 }
 
 func (d *Dispatcher) dispatch(ctx context.Context, envelope Envelope) ([]byte, bool) {
