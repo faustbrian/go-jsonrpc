@@ -83,12 +83,7 @@ func TestCoreDocumentationContract(t *testing.T) {
 		"docs/faq.md":             {"notification", "batch", "WebSocket"},
 		"docs/troubleshooting.md": {"Parse error", "Invalid Request", "Method not found", "Invalid params"},
 		"docs/compatibility.md":   {"Semantic Versioning", "Wire compatibility", "Stable releases"},
-		"docs/releasing.md": {
-			"Release rehearsal",
-			"semantic-version",
-			"make ci",
-			"golib release check",
-		},
+		"docs/releasing.md":       {"(../CHANGELOG.md)", "(../.go-version)", "(../CONTRIBUTING.md)"},
 		"CHANGELOG.md":            {"Unreleased", "Keep a Changelog"},
 		"ROADMAP.md":              {"v1.0.0", "WebSocket", "OpenRPC"},
 		"CONTRIBUTING.md":         {"Before Editing", "Verification", "Specification behavior"},
@@ -124,7 +119,8 @@ func TestVersionedDocumentationContract(t *testing.T) {
 		"CHANGELOG.md": {
 			"## [Unreleased]",
 			"## [1.0.0]",
-			"[Unreleased]: https://github.com/faustbrian/go-jsonrpc/compare/v1.1.2...HEAD",
+			"[Unreleased]: https://github.com/faustbrian/go-jsonrpc/compare/v1.2.0...HEAD",
+			"[1.2.0]: https://github.com/faustbrian/go-jsonrpc/compare/v1.1.3...v1.2.0",
 		},
 		"README.md":             {"stable v1 API and wire contract", "canonical v1 module path"},
 		"SECURITY.md":           {"latest stable v1 release", "Security fixes are applied"},

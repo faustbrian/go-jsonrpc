@@ -4,19 +4,23 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## [Unreleased]
+
+## [1.2.0] - 2026-12-28
 
 ### Added
 
 - Set `WithBatchConcurrency` to run independent calls and notifications
   in parallel within a batch. Replies remain in input order. Existing
-  dispatchers continue to run one member at a time.
-
+  dispatchers continue to run one member at a time. The limit applies
+  per batch. Callbacks must support concurrent use. Cancellation or
+  response overflow does not skip queued operations. Dispatch waits
+  for every worker before returning.
 - Inspect whole HTTP envelopes with `WithHTTPInspector` before any call
-  runs. Applications can narrow content types, require successful body
-  close, and write their own refusal, parse failure or notification status.
+  runs. Applications can narrow content types, require a successful body
+  close and choose how to refuse calls, report invalid envelopes or
+  acknowledge notifications.
   Existing handlers retain their HTTP defaults.
-
 - Inspect a bounded JSON-RPC message before executing any member with
   `Dispatcher.ParseEnvelope`. Pass the admitted snapshot to the same
   dispatcher with `DispatchEnvelope` to avoid decoding the body again.
@@ -33,15 +37,13 @@ All notable changes to this project are documented here. The format is based on
 - List `IDMissing` explicitly in the ID syntax check for the Golib lint
   floor. ID validation is unchanged.
 
-## 1.1.3 - 2026-10-22
+## [1.1.3] - 2026-10-22
 
 ### Changed
 
 - Publish the current source and documentation with a fresh immutable tag.
 - Build with Go 1.27.3 to address GO-2026-6809 in `crypto/x509`.
   Consumers should use Go 1.27.3 or newer.
-
-## [Unreleased]
 
 ### Documentation
 
@@ -324,7 +326,9 @@ The following initial scope is included in `v1.0.0`.
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
 [Semantic Versioning]: https://semver.org/
-[Unreleased]: https://github.com/faustbrian/go-jsonrpc/compare/v1.1.2...HEAD
+[Unreleased]: https://github.com/faustbrian/go-jsonrpc/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/faustbrian/go-jsonrpc/compare/v1.1.3...v1.2.0
+[1.1.3]: https://github.com/faustbrian/go-jsonrpc/compare/v1.1.2...v1.1.3
 [1.1.2]: https://github.com/faustbrian/go-jsonrpc/compare/v1.1.1...v1.1.2
 [1.1.1]: https://github.com/faustbrian/go-jsonrpc/compare/v1.1.0...v1.1.1
 [1.1.0]: https://github.com/faustbrian/go-jsonrpc/compare/v1.0.0...v1.1.0
