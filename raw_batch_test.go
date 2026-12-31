@@ -186,7 +186,7 @@ func TestRawBatchCallerControlsResponseLimit(t *testing.T) {
 }
 
 func FuzzRawBatch(f *testing.F) {
-	for _, seed := range []string{"[]", "[1,", "[1,2,3,4,5]", `[{"id":null,"id":2},3,false]`, `["x",["y"]]`} {
+	for _, seed := range []string{`[ { "tag" : 9007199254740993, "tag" : null }, [   ], 1e1 ]`, "[]", "[1,", "[1,2,3,4,5]", `[{"id":null,"id":2},3,false]`, `["x",["y"]]`} {
 		f.Add([]byte(seed))
 	}
 	d := jsonrpc.NewDispatcher(nil, jsonrpc.WithMaxDispatchBytes(512), jsonrpc.WithMaxNestingDepth(8), jsonrpc.WithMaxBatchItems(4))
@@ -202,8 +202,22 @@ func FuzzRawBatch(f *testing.F) {
 			}
 			return
 		}
-		var compact bytes.Buffer
-		if json.Compact(&compact, bytes.TrimSpace(b)) != nil || count < 1 || count > 4 || !bytes.Equal(compact.Bytes(), out) {
+		// Remove only the array's separators. Whitespace, duplicate fields and
+		// numeric spelling inside each raw value belong to the caller.
+		var values []json.RawMessage
+		if err := json.Unmarshal(bytes.TrimSpace(b), &values); err != nil || count != len(values) || count < 1 || count > 4 {
+			t.Fatal("unexpected admission or callback count")
+		}
+		var expected bytes.Buffer
+		expected.WriteByte('[')
+		for index, member := range values {
+			if index != 0 {
+				expected.WriteByte(',')
+			}
+			expected.Write(member)
+		}
+		expected.WriteByte(']')
+		if !bytes.Equal(expected.Bytes(), out) {
 			t.Fatal("batch did not retain member identity")
 		}
 	})
