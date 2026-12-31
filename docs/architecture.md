@@ -80,6 +80,15 @@ not dispatched. This is an implementation-defined server policy, not a
 JSON-RPC standard error. Raising an HTTP request limit may also require raising
 the dispatcher limit explicitly.
 
+## Compatibility codecs
+
+A service that already owns a different member codec can use
+`Dispatcher.DispatchRawBatch` to reuse admission, scheduling and framing.
+Both paths check the complete payload before running any member. The raw
+path does not interpret calls or validate their IDs, and does not change the
+standard dispatcher or HTTP binding. The adapter receives each JSON value
+without array separators and must enforce its own method permissions.
+
 ## Inspecting a batch before execution
 
 Middleware runs per call. By the time it sees the last method, an earlier

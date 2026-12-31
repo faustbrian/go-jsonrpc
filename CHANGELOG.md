@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Use `Dispatcher.DispatchRawBatch` when an existing codec must keep its
+  member bytes. The dispatcher checks the entire batch before starting work,
+  limits concurrency and returns replies in input order. The callback owns
+  access checks and encoding. Ordinary JSON-RPC behavior is unchanged.
+
 ## [1.2.0] - 2026-12-28
 
 ### Added

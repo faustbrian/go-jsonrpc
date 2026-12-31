@@ -19,6 +19,15 @@ by default. `WithHTTPDiagnosticPreviewBytes` explicitly opts into a
 control-sanitized preview capped at four KiB. That preview remains untrusted;
 do not log it where it could expose upstream secrets.
 
+## Compatibility callbacks
+
+Only use `DispatchRawBatch` behind a trusted transport. The member callback
+is the execution boundary. It does not inherit registry middleware, hooks or
+access checks. It must enforce authorization, handle protocol errors, and
+bound its response work. The response budget limits bytes retained by the
+dispatcher, not allocations made by the callback. Cancellation does not undo
+work already accepted.
+
 ## Application Responsibilities
 
 - authenticate and authorize methods before business execution;

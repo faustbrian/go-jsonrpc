@@ -364,96 +364,17 @@ func batchExceedsLimit(payload []byte, limit int) bool {
 }
 
 func (d *Dispatcher) dispatchBatch(ctx context.Context, items []envelopeItem) ([]byte, bool) {
-	if d.batchConcurrency > 1 && len(items) > 1 {
-		return d.dispatchConcurrentBatch(ctx, items)
-	}
-	var encoded bytes.Buffer
-	encoded.WriteByte('[')
-	replies := 0
-	overflow := false
-	for _, item := range items {
-		response, ok := d.dispatchParsed(ctx, item)
-		if ok {
-			replies++
-			member := d.marshalResponse(response)
-			required := int64(encoded.Len() + len(member) + 1)
-			if replies > 1 {
-				required++
-			}
-			if overflow || required > d.maxResponseBytes {
-				overflow = true
-				continue
-			}
-			if replies > 1 {
-				encoded.WriteByte(',')
-			}
-			encoded.Write(member)
+	encoded, fault := d.runBatch(len(items), func(index int) []byte {
+		response, reply := d.dispatchParsed(ctx, items[index])
+		if !reply {
+			return nil
 		}
-	}
-	if replies == 0 {
-		return nil, false
-	}
-	if overflow {
+		return d.marshalResponse(response)
+	})
+	if fault != nil {
 		return []byte(internalErrorBatchResponse), true
 	}
-	encoded.WriteByte(']')
-	return encoded.Bytes(), true
-}
-
-// dispatchConcurrentBatch owns its workers until every item has completed.
-// Charge each reply for one delimiter: the last one's delimiter pays for ']'
-// instead of a comma. Keep no further payloads after aggregate overflow,
-// but still run every member, including notifications.
-func (d *Dispatcher) dispatchConcurrentBatch(ctx context.Context, items []envelopeItem) ([]byte, bool) {
-	replies := make([][]byte, len(items))
-	remaining := d.maxResponseBytes - 1 // opening bracket
-	var budget sync.Mutex
-	jobs := make(chan int)
-	var workers sync.WaitGroup
-	for range min(d.batchConcurrency, len(items)) {
-		workers.Go(func() {
-			for index := range jobs {
-				response, reply := d.dispatchParsed(ctx, items[index])
-				if !reply {
-					continue
-				}
-				member := d.marshalResponse(response)
-				cost := int64(len(member)) + 1
-				budget.Lock()
-				if cost > remaining {
-					remaining = -1
-				} else {
-					remaining -= cost
-					replies[index] = member
-				}
-				budget.Unlock()
-			}
-		})
-	}
-	for i := range items {
-		jobs <- i
-	}
-	close(jobs)
-	workers.Wait()
-	if remaining < 0 {
-		return []byte(internalErrorBatchResponse), true
-	}
-	if remaining == d.maxResponseBytes-1 {
-		return nil, false
-	}
-	var encoded bytes.Buffer
-	encoded.WriteByte('[')
-	for _, member := range replies {
-		if member == nil {
-			continue
-		}
-		if encoded.Len() > 1 {
-			encoded.WriteByte(',')
-		}
-		encoded.Write(member)
-	}
-	encoded.WriteByte(']')
-	return encoded.Bytes(), true
+	return encoded, encoded != nil
 }
 
 func (d *Dispatcher) dispatchItem(ctx context.Context, payload []byte) (Response, bool) {

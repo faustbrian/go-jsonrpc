@@ -70,6 +70,13 @@ exported as `CodeRequestLimitExceeded`, `CodeParseError`, `CodeInvalidRequest`,
   Side effects can occur in any order. Clients still correlate replies by ID.
   This is not a global admission limit. Budget for concurrent batches and
   nested dispatches in the application.
+- `Dispatcher.DispatchRawBatch` accepts a nonempty array for a custom codec.
+  Each member reaches the callback as its own JSON bytes, including duplicate
+  fields and the original numeric spelling. Return one valid UTF-8 JSON value
+  with true, or false to suppress a reply. All notifications yield nil bytes
+  and no fault. An invalid reply or a panic produces a null-ID internal error
+  for that member. A response budget failure returns InternalError after all
+  callbacks finish. Do not retry side effects on that basis.
 - `Dispatcher.ParseEnvelope` checks the same payload and member limits as
   `Dispatch` without executing hooks or methods. `Envelope.IsBatch` records
   array shape. `Envelope.Requests` returns detached copies in input order,
