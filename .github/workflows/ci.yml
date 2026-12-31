@@ -29,7 +29,7 @@ jobs:
       - run: scripts/check.sh
       - name: Fuzz smoke
         run: |
-          for target in FuzzDispatcher FuzzRequestUnmarshal FuzzResponseUnmarshal FuzzErrorUnmarshal FuzzIDRoundTrip FuzzClientCorrelation FuzzClientBatchCorrelation; do
+          for target in FuzzDispatcher FuzzRawBatch FuzzRequestUnmarshal FuzzResponseUnmarshal FuzzErrorUnmarshal FuzzIDRoundTrip FuzzClientCorrelation FuzzClientBatchCorrelation; do
             go test -run='^$' -fuzz="^${target}\$" -fuzztime=2s -timeout=2m .
           done
 

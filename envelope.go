@@ -64,16 +64,12 @@ func (d *Dispatcher) ParseEnvelope(payload []byte) (Envelope, *Error) {
 		}
 		return Envelope{owner: d, items: []envelopeItem{item}}, nil
 	}
-	if batchExceedsLimit(trimmed, d.maxBatchItems) {
-		return Envelope{}, RequestLimitExceeded()
+	members, fault := d.decodeBatch(trimmed)
+	if fault != nil {
+		return Envelope{}, fault
 	}
-	var raw []json.RawMessage
-	_ = json.Unmarshal(trimmed, &raw)
-	if len(raw) == 0 {
-		return Envelope{}, InvalidRequest()
-	}
-	items := make([]envelopeItem, len(raw))
-	for i, member := range raw {
+	items := make([]envelopeItem, len(members))
+	for i, member := range members {
 		items[i] = parseItem(member)
 	}
 	return Envelope{owner: d, batch: true, items: items}, nil
